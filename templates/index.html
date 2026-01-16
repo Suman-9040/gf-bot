@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>💖 Virtual GF Chat</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: "Segoe UI", sans-serif;
+      background: #ece5dd;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .chat-container {
+      width: 400px;
+      height: 600px;
+      background: #efeae2;
+      display: flex;
+      flex-direction: column;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+    }
+
+    .chat-header {
+      background: #075e54;
+      color: white;
+      padding: 15px;
+      font-weight: bold;
+      font-size: 16px;
+      text-align: center;
+    }
+
+    .chat-messages {
+      flex: 1;
+      padding: 10px;
+      overflow-y: auto;
+    }
+
+    .msg {
+      display: flex;
+      margin-bottom: 8px;
+    }
+
+    .msg.left { justify-content: flex-start; }
+    .msg.right { justify-content: flex-end; }
+
+    .bubble {
+      max-width: 70%;
+      padding: 10px 14px;
+      border-radius: 18px;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    .bubble.you {
+      background: #dcf8c6;
+      border-bottom-right-radius: 4px;
+    }
+
+    .bubble.gf {
+      background: white;
+      border-bottom-left-radius: 4px;
+    }
+
+    .chat-input {
+      display: flex;
+      padding: 10px;
+      background: #f0f0f0;
+    }
+
+    .chat-input input {
+      flex: 1;
+      padding: 10px 14px;
+      border-radius: 20px;
+      border: none;
+      outline: none;
+      font-size: 14px;
+    }
+
+    .chat-input button {
+      margin-left: 10px;
+      background: #075e54;
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      cursor: pointer;
+      font-size: 18px;
+    }
+
+    /* Typing animation */
+    .typing {
+      font-size: 13px;
+      color: #555;
+      background: white;
+      padding: 8px 12px;
+      border-radius: 15px;
+      border-bottom-left-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      background: #999;
+      border-radius: 50%;
+      animation: blink 1.4s infinite both;
+    }
+
+    .dot:nth-child(2) { animation-delay: 0.2s; }
+    .dot:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes blink {
+      0% { opacity: 0.2; }
+      20% { opacity: 1; }
+      100% { opacity: 0.2; }
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="chat-container">
+  <div class="chat-header">💖 ALFA 💖</div>
+
+  <div id="chat" class="chat-messages"></div>
+
+  <div class="chat-input">
+    <input id="msg" placeholder="Message..." />
+    <button id="sendBtn" onclick="sendMsg()">➤</button>
+  </div>
+</div>
+
+<script>
+const input = document.getElementById("msg");
+const chat = document.getElementById("chat");
+const btn = document.getElementById("sendBtn");
+
+async function sendMsg() {
+  const text = input.value.trim();
+  if (text === "") return;
+
+  // User message
+  chat.innerHTML += `
+    <div class="msg right">
+      <div class="bubble you">${text}</div>
+    </div>
+  `;
+
+  input.value = "";
+  chat.scrollTop = chat.scrollHeight;
+  btn.disabled = true;
+
+  // Typing indicator
+  const typingId = "typing-" + Date.now();
+  chat.innerHTML += `
+    <div class="msg left" id="${typingId}">
+      <div class="typing">
+        ALFA is typing
+        <span class="dot"></span>
+        <span class="dot"></span>
+        <span class="dot"></span>
+      </div>
+    </div>
+  `;
+  chat.scrollTop = chat.scrollHeight;
+
+  try {
+    const res = await fetch("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: text })
+    });
+
+    const data = await res.json();
+
+    document.getElementById(typingId).remove();
+
+    chat.innerHTML += `
+      <div class="msg left">
+        <div class="bubble gf">${data.reply}</div>
+      </div>
+    `;
+    chat.scrollTop = chat.scrollHeight;
+
+  } catch (err) {
+    document.getElementById(typingId).remove();
+    chat.innerHTML += `
+      <div class="msg left">
+        <div class="bubble gf">⚠️ Server error</div>
+      </div>
+    `;
+  }
+
+  btn.disabled = false;
+}
+
+// Enter key support
+input.addEventListener("keydown", function (e) {
+  if (e.key === "Enter") {
+    sendMsg();
+  }
+});
+</script>
+
+</body>
+</html>
